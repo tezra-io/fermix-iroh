@@ -37,8 +37,8 @@ fn main() -> ExitCode {
     }
 }
 
-/// Remove the proxy variables iroh's HTTPS probes would otherwise honour (see
-/// `PROXY_VARIABLES`). Runs first in `main`, before any thread exists.
+/// Remove the proxy variables from this process's environment, as the contract
+/// says (see `PROXY_VARIABLES`). Runs first in `main`, before any thread exists.
 fn drop_proxy_variables() {
     for name in PROXY_VARIABLES {
         // SAFETY: `main` calls this before it starts the runtime or any other

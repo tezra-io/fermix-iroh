@@ -17,29 +17,30 @@ rest holds.
 ## A. Where iroh 1.7.0 needs more than the contract says
 
 The daemon's contract adopted A1 to A4 on 2026-10-14 (re-vendored in
-`protocol/PROTOCOL.md`); they stay here as the evidence for that wording.
+`protocol/PROTOCOL.md`); they stay here as the evidence for that wording. A3
+proposes one more addition, found since.
 
 ### A1. Proxy variables: iroh ignores them by itself since 1.4.0
 
 - **Contract:** "Proxy variables in its environment have no effect: it never
   calls iroh's `proxy_from_env`, and it removes them from its own environment
-  before anything reads them, since iroh's relay probes would otherwise honour
-  them."
-- **iroh 1.3.0:** the last clause was true. The net_report HTTPS latency probe
-  and the captive-portal check built reqwest clients that added a proxy only
-  when iroh had one configured, and reqwest's builder otherwise keeps
+  before anything reads them." Until 2026-12-28 it added a reason, "since iroh's
+  relay probes would otherwise honour them".
+- **iroh 1.3.0:** that reason was true. The net_report HTTPS latency probe and
+  the captive-portal check built reqwest clients that added a proxy only when
+  iroh had one configured, and reqwest's builder otherwise keeps
   `auto_sys_proxy: true` (`reqwest/src/async_impl/client.rs:310`, `:417`), which
   reads `ALL_PROXY`, `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`, each in upper
   and lower case (`hyper-util/src/client/proxy/matcher.rs:228`).
-- **iroh 1.7.0:** it is not. Since 1.4.0 both clients call `no_proxy()` when
-  iroh has no proxy configured (`iroh/src/net_report/reportgen.rs:610`, `:842`),
-  and nothing else the helper reaches builds one.
+- **iroh 1.7.0:** it is not any more. Since 1.4.0 both clients call `no_proxy()`
+  when iroh has no proxy configured (`iroh/src/net_report/reportgen.rs:610`,
+  `:842`), and nothing else the helper reaches builds one.
 - **What the helper does:** unchanged, because the contract asks for it: `main`
   removes those eight variables from its own environment before it starts any
   thread (`endpoint::PROXY_VARIABLES`). The helper starts no child process, so
   nothing else is affected.
-- **Proposed wording:** end the sentence at "before anything reads them": the
-  rule stays, and the reason after it is no longer true.
+- **Adopted:** the contract dropped the reason on 2026-12-28 and keeps the rule,
+  so a proxy variable has no effect whichever way a later iroh goes.
 
 ### A2. DNS: iroh's default resolver falls back to public resolvers
 

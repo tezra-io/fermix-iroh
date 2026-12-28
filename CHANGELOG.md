@@ -28,6 +28,9 @@ the engine that pins this helper names 1.7.0 there in the same change.
   `set_relays` drops the home relay, iroh now gives it up at once, and `relay`
   says `null`, not connected, until a relay in the new list answers. Before, the
   dropped relay stayed named, and connected, for as long as none did.
+- `protocol/` is the engine's export at fermix 3408e8a7, which `PROTOCOL_SOURCE`
+  now names: `hello.json` and the example `hello` name this version and iroh
+  1.7.0, and the proxy rule no longer gives iroh's relay probes as its reason.
 - `DEVIATIONS.md` is re-checked against iroh 1.7.0. iroh ignores proxy variables
   by itself since 1.4.0 (A1), and the helper still removes them, as the contract
   asks.
