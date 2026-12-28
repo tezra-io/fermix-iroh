@@ -19,9 +19,20 @@ the engine that pins this helper names 1.7.0 there in the same change.
 
 ### Changed
 
-- iroh and iroh-relay `=1.7.0`. `Cargo.lock` moved only what they ask for, noq
-  1.7.0, netwatch 0.20.3, portmapper 0.20.3 and url 2.5.9 (which has the fix for
-  RUSTSEC-2026-0592) among them. The helper's code builds against it unchanged.
+- iroh and iroh-relay `=1.7.0`, with the crates they ask for, noq 1.7.0,
+  netwatch 0.20.3, portmapper 0.20.3 and url 2.5.9 among them. The helper's code
+  builds against them unchanged.
+- `Cargo.lock` also refreshes the entries that were yanked or carried an
+  advisory with a fix, each to the version iroh 1.7.0's own lock holds:
+  pin-project-lite 0.2.19 and serde, serde_core and serde_derive 1.0.230 (the
+  earlier versions are yanked), serde_json 1.0.157 (RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650, RUSTSEC-2026-0659), curve25519-dalek 5.1.0
+  (RUSTSEC-2026-0620) and rustix 1.1.6 (RUSTSEC-2026-0486, tests only). These
+  are refreshes, not fixes to the helper: it never reached the code the
+  advisories name, since it decodes the daemon's lines into typed ops, with no
+  raw JSON value and no map, and no release builds curve25519-dalek's AVX-512
+  backend. chrono 0.4.45, which netwatch brings in, is reported unmaintained
+  (RUSTSEC-2026-0543) and has no release that fixes that.
 - Connections prefer the post-quantum hybrid key exchange X25519MLKEM768, which
   iroh 1.7.0 puts first, and fall back to the classical groups with a peer on an
   earlier iroh. The TLS provider is still ring; the ML-KEM half is the pure-Rust
