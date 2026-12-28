@@ -16,7 +16,8 @@ peers recorded across restarts.
 | | |
 |---|---|
 | Wire | NDJSON on stdio, `protocol_version` 4 |
-| iroh | `=1.3.0`, the `Minimal` preset, the daemon's relays only, no address lookup |
+| iroh | `=1.7.0`, the `Minimal` preset, the daemon's relays only, no address lookup |
+| TLS | rustls on ring; the post-quantum hybrid X25519MLKEM768 is offered first, then the classical groups, so a peer on an iroh before 1.7 still connects |
 | Application protocol | `fermix/mobile/1`, a phone; anything else is refused in the TLS handshake |
 | Bridge | one Unix-socket connection per stream: a 37-byte `FXB1` preamble, then the stream's bytes, unparsed |
 
@@ -62,7 +63,7 @@ unless `protocol/` holds only regular files that are byte for byte the export
 at the commit `PROTOCOL_SOURCE` names, and that commit is on a branch of
 tezra-io/fermix.
 
-Where the contract is silent, or iroh 1.3.0 needs more than the contract says to
+Where the contract is silent, or iroh 1.7.0 needs more than the contract says to
 meet it, the behaviour chosen is recorded in [`DEVIATIONS.md`](DEVIATIONS.md)
 with evidence and proposed contract wording.
 
@@ -88,7 +89,7 @@ stop before the endpoint binds.
 | `tests/framing_props.rs` | property tests: arbitrary bytes never panic the reader or the decoder, no line exceeds 64 KiB, an over-long line is refused |
 | `tests/process.rs` | the binary over real pipes: `hello` first, exit codes, every failure before bind, a `dial` before `ready` |
 | `tests/relay_tls.rs` | the production relay verifier refuses a chain through a compromised eMudhra intermediate |
-| `tests/session.rs` | end to end over a local relay: a `bind_port` another socket holds (`bind_failed` naming the port, no other port bound), preamble, copying both ways, every *Ending* rule, renewal on a second stream, stream credit, ALPN and busy refusals, a full helper making room for a new connection, unreachable bridge, `set_relays`, `close` (the daemon's last bytes first, later streams reset, that peer only, a lost connection still noticed, a peer that gives its stream no credit still closed), a stream given no credit reset 5 s after the daemon closes it, `closed`, shutdown within 5 s, end of stdin |
+| `tests/session.rs` | end to end over a local relay: a `bind_port` another socket holds (`bind_failed` naming the port, no other port bound), preamble, copying both ways, every *Ending* rule, renewal on a second stream, stream credit, ALPN and busy refusals, a full helper making room for a new connection, unreachable bridge, a phone that offers only the classical key exchange and one that offers only the post-quantum hybrid, `set_relays`, a home relay `set_relays` drops for one that does not answer, `close` (the daemon's last bytes first, later streams reset, that peer only, a lost connection still noticed, a peer that gives its stream no credit still closed), a stream given no credit reset 5 s after the daemon closes it, `closed`, shutdown within 5 s, end of stdin |
 | `tests/dial.rs` | dials between local helpers: through the local relay, and directly at a UDP address with no relay serving (`dialed` with its path, no preamble, copying both ways, either side ending first, `dial_closed`), that address the port the listener's `start` named; a dial that opens on the relay and moves to a direct path (`dial_path`, then `dial_closed`, and no `path` or `closed`); a helper that only dials refusing every connection; `dial_failed` `refused`, `bridge_unreachable` (and the id free again at once), `timeout` (a stream that never opens, a peer nobody answers for), `unreachable` (a dial iroh cannot start), `busy` past 8 dials; a `dial_id` in flight is a bad request; shutdown ends dials in flight without an event |
 
 ### The engine's end-to-end test
@@ -181,7 +182,7 @@ notices/generate.sh
   clarification whose checksum no longer matches is only a warning.
 - **Standard text by name only.** A crate that packages no licence file gets
   the licence's standard text, whose copyright line is a placeholder, and
-  cargo-about does that without a word. Seven crates from the objc2
+  cargo-about does that without a word. Six crates from the objc2
   repository and enum-assoc package none, and upstream has none with a
   copyright line to clarify from; `generate.sh` lists them in
   `standard_text_crates`, and the file names each one's authors and
@@ -192,12 +193,6 @@ notices/generate.sh
   `Cargo.lock`, `RUST_TOOLCHAIN` or `notices/` regenerates it in the same
   change. A toolchain bump also means checking which musl and LLVM that Rust
   bundles.
-- **One MPL-2.0 crate.** attohttpc, through iroh's port mapping, is MPL-2.0,
-  accepted for it alone. MPL-2.0 §3.2(a) asks that a binary's Source Code Form
-  be made available and its recipients told how to get it. The binaries carry
-  the crate unmodified, so its Source Code Form is the crates.io archive at the
-  version and sha256 its notice names (the sha256 `Cargo.lock` pins), and the
-  notice names its repository too.
 - **Network.** Generating reads crate sources through cargo, and fetches the
   `LICENSE-MIT` a few iroh crates leave out of their package from GitHub, at
   the commit each was published from.

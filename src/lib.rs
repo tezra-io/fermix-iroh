@@ -26,4 +26,4 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The iroh version this helper is built against, sent in `hello`. A test pins
 /// it to the version `Cargo.lock` resolves.
-pub const IROH_VERSION: &str = "1.3.0";
+pub const IROH_VERSION: &str = "1.7.0";

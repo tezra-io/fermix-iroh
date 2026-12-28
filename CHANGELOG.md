@@ -9,6 +9,35 @@ The wire `protocol_version` is versioned separately from this crate; see
 
 ## [Unreleased]
 
+iroh 1.7.0, from 1.3.0. The wire is unchanged: `protocol_version` stays 4. A
+phone or an engine on an earlier iroh still connects, directly and through a
+relay, and so does this helper through a relay that still runs 1.3.0. An engine
+compares `hello`'s `iroh_version` with the version its relay source names, so
+the engine that pins this helper names 1.7.0 there in the same change.
+
+### Changed
+
+- iroh and iroh-relay `=1.7.0`. `Cargo.lock` moved only what they ask for, noq
+  1.7.0, netwatch 0.20.3, portmapper 0.20.3 and url 2.5.9 (which has the fix for
+  RUSTSEC-2026-0592) among them. The helper's code builds against it unchanged.
+- Connections prefer the post-quantum hybrid key exchange X25519MLKEM768, which
+  iroh 1.7.0 puts first, and fall back to the classical groups with a peer on an
+  earlier iroh. The TLS provider is still ring; the ML-KEM half is the pure-Rust
+  ml-kem crate, so the build needs no new C toolchain.
+- A `relay` event can name no home relay again after one was named: when
+  `set_relays` drops the home relay, iroh now gives it up at once, and `relay`
+  says `null`, not connected, until a relay in the new list answers. Before, the
+  dropped relay stayed named, and connected, for as long as none did.
+- `DEVIATIONS.md` is re-checked against iroh 1.7.0. iroh ignores proxy variables
+  by itself since 1.4.0 (A1), and the helper still removes them, as the contract
+  asks.
+- `THIRD-PARTY-NOTICES.txt` is regenerated. attohttpc, the one MPL-2.0 crate,
+  left the graph with iroh's port mapping update, and the exception made for it
+  in `notices/` is gone.
+- Tests: a phone that offers only the classical key exchange and one that offers
+  only the hybrid both connect, and a home relay that `set_relays` drops is no
+  longer named.
+
 ## [0.4.0] - 2026-11-05
 
 Implements `protocol_version` 4, which keeps an Always On server at the address

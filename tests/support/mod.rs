@@ -15,6 +15,7 @@ use std::future::Future;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use fermix_iroh::VERSION;
@@ -24,6 +25,7 @@ use fermix_iroh::session::{self, Exit};
 use iroh::endpoint::{Builder, Connection, PortmapperConfig, QuicTransportConfig, VarInt, presets};
 use iroh::tls::CaTlsConfig;
 use iroh::{Endpoint, EndpointAddr, EndpointId, RelayMap, RelayMode, RelayUrl, SecretKey};
+use rustls::crypto::{CryptoProvider, SupportedKxGroup};
 use serde_json::json;
 use tempfile::TempDir;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream};
@@ -376,6 +378,19 @@ pub async fn phone_giving_no_credit(relay: &TestRelay) -> Endpoint {
         .stream_receive_window(VarInt::from_u32(0))
         .build();
     bind_phone(phone_builder(relay).transport_config(transport)).await
+}
+
+/// A phone-side endpoint like [`phone`] that offers only `groups` in every TLS
+/// handshake, with the relay and with the helper.
+pub async fn phone_offering(
+    relay: &TestRelay,
+    groups: Vec<&'static dyn SupportedKxGroup>,
+) -> Endpoint {
+    let provider = CryptoProvider {
+        kx_groups: groups,
+        ..rustls::crypto::ring::default_provider()
+    };
+    bind_phone(phone_builder(relay).crypto_provider(Arc::new(provider))).await
 }
 
 fn phone_builder(relay: &TestRelay) -> Builder {

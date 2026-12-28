@@ -27,14 +27,6 @@ accepted = [
     "CDLA-Permissive-2.0",
 ]
 
-# MPL-2.0 for this crate alone, unmodified, through iroh's port mapping
-# (portmapper, igd-next). MPL-2.0 §3.2(a) asks that a binary's Source Code Form
-# be made available and its recipients told how to get it. For this unmodified
-# crate that is the crates.io archive at the version and sha256 the template
-# names with the licence text.
-[attohttpc]
-accepted = ["MPL-2.0"]
-
 # Every clarification below pins the exact text it ships by checksum; a crate
 # update that changes one fails generate.sh until it is reviewed here.
 

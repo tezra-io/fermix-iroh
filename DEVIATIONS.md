@@ -1,46 +1,51 @@
 # Deviations and clarifications
 
 `protocol/PROTOCOL.md` is the daemon's contract and this repository does not
-edit it. This file records where implementing it against iroh 1.3.0 needed more
+edit it. This file records where implementing it against iroh 1.7.0 needs more
 than the contract says, or where the contract is silent and a choice had to be
 made. Each entry gives what the helper does, why, the evidence, and wording the
 engine could adopt so the contract says it. Source references are to the pinned
-crates in Cargo's registry (`iroh-1.3.0`, `iroh-dns-1.3.0`, `noq-1.3.0`,
+crates in Cargo's registry (`iroh-1.7.0`, `iroh-dns-1.7.0`, `noq-1.7.0`,
 `reqwest-0.13.5`, `hyper-util-0.1.21`, `n0-dns-resolver-0.1.0`,
-`netwatch-0.19.3`).
+`netwatch-0.20.3`, `netdev-0.48.1`).
 
-## A. Where iroh 1.3.0 needs more than the contract says
+Every entry was checked against iroh 1.7.0 when the helper moved to it from
+1.3.0. What changed: iroh no longer needs A1, though the contract still asks for
+it, and a `relay` event can name no home relay after one was named (B8). The
+rest holds.
+
+## A. Where iroh 1.7.0 needs more than the contract says
 
 The daemon's contract adopted A1 to A4 on 2026-10-14 (re-vendored in
 `protocol/PROTOCOL.md`); they stay here as the evidence for that wording.
 
-### A1. Proxy variables: not calling `proxy_from_env` is not enough
+### A1. Proxy variables: iroh ignores them by itself since 1.4.0
 
-- **Contract:** "It never calls iroh's `proxy_from_env`, so proxy variables in
-  its environment have no effect."
-- **iroh 1.3.0:** the net_report HTTPS latency probe and the captive-portal
-  check build reqwest clients (`iroh/src/net_report/reportgen.rs:602`, `:827`,
-  through `iroh/src/util.rs` `reqwest_client_builder`) and add a proxy only when
-  iroh has one configured. reqwest's builder otherwise keeps
+- **Contract:** "Proxy variables in its environment have no effect: it never
+  calls iroh's `proxy_from_env`, and it removes them from its own environment
+  before anything reads them, since iroh's relay probes would otherwise honour
+  them."
+- **iroh 1.3.0:** the last clause was true. The net_report HTTPS latency probe
+  and the captive-portal check built reqwest clients that added a proxy only
+  when iroh had one configured, and reqwest's builder otherwise keeps
   `auto_sys_proxy: true` (`reqwest/src/async_impl/client.rs:310`, `:417`), which
   reads `ALL_PROXY`, `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`, each in upper
-  and lower case (`hyper-util/src/client/proxy/matcher.rs:228`). So an inherited
-  `HTTPS_PROXY` would route the relay probes through a proxy. (hyper-util's
-  macOS/Windows system-settings reader, feature `client-proxy-system`, is not
-  compiled in; only the environment matters.)
-- **What the helper does:** `main` removes those eight variables from its own
-  environment before it starts any thread (`endpoint::PROXY_VARIABLES`). The
-  helper starts no child process, so nothing else is affected.
-- **Proposed wording:** "It never calls iroh's `proxy_from_env`, and it removes
-  `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` (either case) from its
-  own environment at start, because iroh's HTTPS relay probes would otherwise
-  honour them; proxy variables in its environment have no effect."
+  and lower case (`hyper-util/src/client/proxy/matcher.rs:228`).
+- **iroh 1.7.0:** it is not. Since 1.4.0 both clients call `no_proxy()` when
+  iroh has no proxy configured (`iroh/src/net_report/reportgen.rs:610`, `:842`),
+  and nothing else the helper reaches builds one.
+- **What the helper does:** unchanged, because the contract asks for it: `main`
+  removes those eight variables from its own environment before it starts any
+  thread (`endpoint::PROXY_VARIABLES`). The helper starts no child process, so
+  nothing else is affected.
+- **Proposed wording:** end the sentence at "before anything reads them": the
+  rule stays, and the reason after it is no longer true.
 
 ### A2. DNS: iroh's default resolver falls back to public resolvers
 
 - **Contract:** "it opens no listener and contacts no other host", "uses no
   address lookup service".
-- **iroh 1.3.0:** without an explicit resolver, `Builder::bind` builds one with
+- **iroh 1.7.0:** without an explicit resolver, `Builder::bind` builds one with
   the system configuration (`iroh/src/endpoint.rs:266`) and the default
   `FallbackMode::Deferred` (`iroh-dns/src/dns.rs:250`), whose fallback tier is a
   list of public resolvers (`iroh-dns/src/dns.rs:539`). When the system's
@@ -54,15 +59,26 @@ The daemon's contract adopted A1 to A4 on 2026-10-14 (re-vendored in
 ### A3. Files read besides the key
 
 - **Contract:** "It reads no file but the key."
-- **iroh 1.3.0:** resolving the relays' hostnames reads the system resolver
+- **iroh 1.7.0:** resolving the relays' hostnames reads the system resolver
   configuration: `/etc/resolv.conf` on Linux
   (`n0-dns-resolver/src/system_config/unix.rs:11`), the System Configuration
   dynamic store on macOS (`.../apple.rs:36`), and `/etc/hosts` on both
   (`.../hosts.rs:81`). The TLS roots are compiled in (`CaTlsConfig::embedded`),
   so no certificate store is read.
-- **What the helper does:** this, unavoidably, to reach relays by name.
+- **Found with 1.7.0, and as true of 1.3.0:** iroh learns the machine's network
+  interfaces from netdev, through netwatch
+  (`netwatch/src/interfaces/netdev_impl.rs:76`), and netdev reads the system's
+  own description of them: on macOS the two SystemConfiguration interface lists
+  (`netdev/src/os/macos/sc.rs:10`); on Linux `/sys/class/net`, and, to tell
+  whether an interface uses DHCP, systemd-networkd's state and lease files and
+  NetworkManager's connection profiles, which normally only root can read
+  (`netdev/src/os/linux/dhcp.rs`). netdev keeps no more of a profile than that
+  answer.
+- **What the helper does:** this, unavoidably, to reach relays by name and to
+  know its own addresses.
 - **Proposed wording:** "It reads no file but the key and the system's resolver
-  configuration (to resolve the relays' names)."
+  and network-interface configuration (to resolve the relays' names and learn
+  the machine's own addresses)."
 
 ### A4. Closing a connection whose handshake is still in flight
 
@@ -186,6 +202,17 @@ must drop or reset its send half, or a renewal will wait for credit.
 - `relay` is sent after `ready` and when the home relay or its `connected`
   state changes; a new `error` text alone is not a change. The first `relay`
   often names no home relay (`null`, not connected) until iroh picks one.
+- `relay` can also go back to `null`, not connected, which iroh 1.3.0 never did:
+  since 1.6.0 iroh gives up a home relay that leaves the relay map
+  (`iroh/src/socket.rs:1993`), so after a `set_relays` that drops it, `relay`
+  names none until a relay in the new list answers. iroh 1.3.0 kept naming the
+  dropped relay, connected, for as long as none did. A relay that is still in
+  the list and stops answering keeps being named, not connected, as before.
+  `tests/session.rs` pins it:
+  `a_home_relay_set_relays_drops_is_no_longer_named`.
+
+*Proposed wording:* in the `relay` row, "`null` before one is chosen, or after
+`set_relays` drops the chosen one and until another answers".
 
 ### B9. `max_connections` counts handshaking connections
 
@@ -201,10 +228,10 @@ it (`Slot::reporting`): a daemon that stops reading then fills the table and
 the accept loop waits on its `busy` event, as before, instead of each new
 connection leaving another task stalled on the event queue. `max_connections`
 bounds places, not QUIC state: a displaced connection stays in noq's closing
-state for three probe timeouts, and displacement can create those at the rate
-new connections arrive. The helper reports making room to the daemon's log as a
-`log` warning at the 1st, 10th, 100th… time, since a dropped handshake has no
-event and a closed connection only `closed`.
+state for three probe timeouts (60 s at most), and displacement can create those
+at the rate new connections arrive. The helper reports making room to the
+daemon's log as a `log` warning at the 1st, 10th, 100th… time, since a dropped
+handshake has no event and a closed connection only `closed`.
 
 A slot is never held for nothing (adopted in the contract, 2026-10-14, after a
 review): a handshake not finished within 10 s is dropped; a connection that has
@@ -250,7 +277,7 @@ the evidence for that wording.
 
 - **Contract:** `unreachable` (no path to the peer) and `timeout` (not open and
   connected within 20 s).
-- **iroh 1.3.0:** a connection to a peer whose address names a relay keeps its
+- **iroh 1.7.0:** a connection to a peer whose address names a relay keeps its
   handshake pending while iroh tries that relay and any direct address. Dialing
   a key nobody holds through a relay nothing serves and a closed UDP port,
   iroh reported no failure within the dial's 20 s (the comment in
@@ -289,7 +316,7 @@ with code `0`, reason the failure's name."
 Adopted in the contract with protocol 4 (`bind_port`); kept here as the
 evidence for that wording.
 
-- **iroh 1.3.0:** with no bind address given, the builder binds `0.0.0.0:0`,
+- **iroh 1.7.0:** with no bind address given, the builder binds `0.0.0.0:0`,
   required, and `[::]:0`, not required (`TransportConfig::default_ipv4` and
   `default_ipv6`, `iroh/src/socket/transports.rs`), so a host without IPv6
   still binds. A bind address the builder is given replaces that family's

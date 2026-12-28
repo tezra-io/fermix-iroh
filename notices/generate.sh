@@ -59,7 +59,6 @@ standard_text_crates=(
   objc2
   objc2-core-foundation
   objc2-encode
-  objc2-security
   objc2-system-configuration
 )
 
@@ -138,27 +137,16 @@ print("\n\n".join(blocks))
 EOF
 }
 
-# cargo-about's part, with Cargo.lock's checksum in place of each mark the
-# template leaves as LOCK_SHA256(<name> <version>), and each
-# SOURCE_PATH(<path>) without this machine's cargo home: cargo-about gives a
-# packaged file's absolute path, which becomes <name>-<version>/<file> as in
-# the registry, and a clarified file's path as about.toml names it. A crate
-# missing from Cargo.lock, an absolute path outside the registry, and a mark
-# either pattern leaves behind are errors.
+# cargo-about's part, with each SOURCE_PATH(<path>) the template leaves without
+# this machine's cargo home: cargo-about gives a packaged file's absolute path,
+# which becomes <name>-<version>/<file> as in the registry, and a clarified
+# file's path as about.toml names it. An absolute path outside the registry, and
+# a mark the pattern leaves behind, are errors.
 crates_text() {
-  python3 -I - "$crates" Cargo.lock <<'EOF'
+  python3 -I - "$crates" <<'EOF'
 import re, sys
 
 text = open(sys.argv[1], encoding="utf-8").read()
-lock = open(sys.argv[2], encoding="utf-8").read()
-sums = {
-    (name, version): checksum
-    for name, version, checksum in re.findall(
-        r'^name = "(.+)"\nversion = "(.+)"\nsource = ".+"\nchecksum = "([0-9a-f]{64})"$',
-        lock,
-        re.M,
-    )
-}
 
 
 def source(mark):
@@ -171,19 +159,10 @@ def source(mark):
     return packaged[1]
 
 
-def checksum(mark):
-    found = sums.get((mark[1], mark[2]))
-    if found is None:
-        sys.exit(f"error: {mark[1]} {mark[2]} has no checksum in Cargo.lock; THIRD-PARTY-NOTICES.txt is unchanged")
-    return found
-
-
-text = re.sub(r"LOCK_SHA256\((\S+) (\S+)\)", checksum, text)
 text = re.sub(r"SOURCE_PATH\((\S+)\)", source, text)
-for mark in ("LOCK_SHA256(", "SOURCE_PATH("):
-    if mark in text:
-        line = next(line for line in text.splitlines() if mark in line)
-        sys.exit(f"error: a {mark}...) mark is left unreplaced in {line!r}; THIRD-PARTY-NOTICES.txt is unchanged")
+if "SOURCE_PATH(" in text:
+    line = next(line for line in text.splitlines() if "SOURCE_PATH(" in line)
+    sys.exit(f"error: a SOURCE_PATH(...) mark is left unreplaced in {line!r}; THIRD-PARTY-NOTICES.txt is unchanged")
 print(text, end="")
 EOF
 }
