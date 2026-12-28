@@ -39,12 +39,11 @@ use crate::protocol::{
 };
 use crate::status::PathTracker;
 
-/// The environment variables that would route iroh's HTTPS relay probes
-/// through a proxy. iroh 1.3.0's latency and captive-portal probes use reqwest,
-/// whose default reads these (through hyper-util) whenever iroh itself has no
-/// proxy configured; `proxy_from_env` is not the only way in. The binary
-/// removes them from its own environment before anything starts, so a proxy
-/// variable inherited from the daemon has no effect, as the contract says.
+/// The proxy variables the contract has the binary remove from its own
+/// environment before anything starts, so one inherited from the daemon has no
+/// effect. iroh ignores them by itself since 1.4.0; before that its latency and
+/// captive-portal probes used reqwest's default, which reads these whenever
+/// iroh has no proxy configured (`DEVIATIONS.md` A1).
 pub const PROXY_VARIABLES: [&str; 8] = [
     "HTTP_PROXY",
     "http_proxy",

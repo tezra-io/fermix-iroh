@@ -1,10 +1,8 @@
 {{!--
   The crates part of THIRD-PARTY-NOTICES.txt; notices/generate.sh writes the
-  rest. It replaces each LOCK_SHA256(<name> <version>) with that crate's
-  checksum from Cargo.lock, which cargo metadata does not carry, and each
-  SOURCE_PATH(<path>) with a path that does not depend on this machine's cargo
-  home. Triple braces throughout: the output is plain text, and double braces
-  would escape it as HTML.
+  rest. It replaces each SOURCE_PATH(<path>) with a path that does not depend on
+  this machine's cargo home. Triple braces throughout: the output is plain text,
+  and double braces would escape it as HTML.
 --}}
 ================================================================================
 Rust crates
@@ -44,18 +42,6 @@ Used by:
     repository: {{{crate.repository}}}
 {{/unless}}
 {{/each}}
-{{#if (eq id "MPL-2.0")}}
-
-The binaries carry this crate unmodified. Its Source Code Form is the crate as
-published on crates.io, with the sha256 Cargo.lock pins for it, and its
-repository:
-{{#each used_by}}
-  {{{crate.name}}} {{{crate.version}}}
-    crate:      https://static.crates.io/crates/{{{crate.name}}}/{{{crate.name}}}-{{{crate.version}}}.crate
-    sha256:     LOCK_SHA256({{{crate.name}}} {{{crate.version}}})
-    repository: {{{crate.repository}}}
-{{/each}}
-{{/if}}
 
 {{{text}}}
 {{/each}}
