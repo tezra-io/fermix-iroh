@@ -13,9 +13,10 @@ The wire `protocol_version` is versioned separately from this crate; see
 
 iroh 1.7.0, from 1.3.0. The wire is unchanged: `protocol_version` stays 4. A
 phone or an engine on an earlier iroh still connects, directly and through a
-relay, and so does this helper through a relay that still runs 1.3.0. An engine
-compares `hello`'s `iroh_version` with the version its relay source names, so
-the engine that pins this helper names 1.7.0 there in the same change.
+relay, and the helper connects through relays on iroh-relay 1.3.0 and on 1.7.0,
+so relays, engines and phones can move in any order. An engine ends a helper
+whose `iroh_version` is not the one its built-in relay list names, so the engine
+that pins this helper names 1.7.0 there in the same change.
 
 ### Changed
 

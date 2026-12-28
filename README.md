@@ -139,7 +139,7 @@ package supports; building them locally needs `musl-tools` (`musl-gcc`) and
   signing identity
   `https://github.com/tezra-io/fermix-iroh/.github/workflows/release.yml@refs/tags/<tag>`.
   The daemon also checks `hello`: `protocol_version` must be its own, and
-  `iroh_version` must match the iroh version its relays run.
+  `iroh_version` must be the iroh version its built-in relay list names.
 - **Spawned bare.** The daemon starts the helper with no arguments, in its own
   process group (through the `disclaim` exec shim on macOS), reads `hello`
   within 10 s, sends `start`, and treats any exit other than the contract's as

@@ -23,9 +23,9 @@ path = "src/lib.rs"
 
 [dependencies]
 # iroh and its relay crate are pinned exactly: the daemon compares `hello`'s
-# `iroh_version` with the version its relays run, and an upgrade is a reviewed,
-# paired change (M62 §7 "Dependencies"). Everything else is pinned by Cargo.lock
-# and built with `--locked`.
+# `iroh_version` with the version its built-in relay list names, and an upgrade
+# is a reviewed, paired change (M62 §7 "Dependencies"). Everything else is pinned
+# by Cargo.lock and built with `--locked`.
 iroh = { version = "=1.7.0" }
 iroh-relay = { version = "=1.7.0", default-features = false }
 futures-util = "0.3"
