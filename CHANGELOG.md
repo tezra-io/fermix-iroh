@@ -9,6 +9,8 @@ The wire `protocol_version` is versioned separately from this crate; see
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
 iroh 1.7.0, from 1.3.0. The wire is unchanged: `protocol_version` stays 4. A
 phone or an engine on an earlier iroh still connects, directly and through a
 relay, and so does this helper through a relay that still runs 1.3.0. An engine
