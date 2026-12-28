@@ -13,6 +13,7 @@ use fermix_iroh::session::Exit;
 use iroh::endpoint::{Connection, ConnectionError, ReadError, ReadToEndError, VarInt};
 use iroh::{Endpoint, SecretKey};
 use rustls::NamedGroup;
+use rustls::crypto::SupportedKxGroup;
 use serde_json::json;
 use support::{
     ALPN, Helper, TestRelay, accept_bridge, bounded, dead_relay, dial, expected_preamble, phone,
@@ -362,29 +363,45 @@ async fn an_unreachable_bridge_resets_the_stream_with_code_2_and_is_reported() {
     .await;
 }
 
+/// Refuse a phone that offers `groups` and an application protocol that is not
+/// the helper's, and report it.
+async fn refuse_a_foreign_alpn(groups: Vec<&'static dyn SupportedKxGroup>) {
+    let relay = TestRelay::start().await;
+    let mut helper = Helper::spawn().await;
+    let _bridge = helper.listen_bridge();
+    helper.start(&[&relay], 8, &relay).await;
+
+    let phone = phone_offering(&relay, groups).await;
+    let dialed = dial(&phone, helper.endpoint_id(), &relay, b"fermix/other/1").await;
+    assert!(dialed.is_err(), "a foreign ALPN must not connect");
+    let refused = helper
+        .expect("refused alpn", |e| matches!(e, Event::Refused { .. }))
+        .await;
+    assert_eq!(
+        refused,
+        Event::Refused {
+            reason: RefusedReason::Alpn,
+            endpoint_id: None,
+        }
+    );
+}
+
+// The two ALPN tests take the two ways a refusal can surface. This phone offers
+// what iroh offers by default, whose hybrid key share does not fit the first
+// Initial packet, so the helper has the whole ClientHello only while it awaits
+// the handshake.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_foreign_alpn_is_refused_in_the_handshake_and_reported() {
-    bounded(async {
-        let relay = TestRelay::start().await;
-        let mut helper = Helper::spawn().await;
-        let _bridge = helper.listen_bridge();
-        helper.start(&[&relay], 8, &relay).await;
+    let groups = iroh_relay::tls::default_provider().kx_groups.clone();
+    bounded(refuse_a_foreign_alpn(groups)).await;
+}
 
-        let phone = phone(&relay).await;
-        let dialed = dial(&phone, helper.endpoint_id(), &relay, b"fermix/other/1").await;
-        assert!(dialed.is_err(), "a foreign ALPN must not connect");
-        let refused = helper
-            .expect("refused alpn", |e| matches!(e, Event::Refused { .. }))
-            .await;
-        assert_eq!(
-            refused,
-            Event::Refused {
-                reason: RefusedReason::Alpn,
-                endpoint_id: None,
-            }
-        );
-    })
-    .await;
+// A phone on an iroh before 1.7 sends its whole ClientHello in the first
+// Initial packet, so `Incoming::accept` itself fails, before there is a
+// handshake to await.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_foreign_alpn_in_a_classical_client_hello_is_refused_and_reported() {
+    bounded(refuse_a_foreign_alpn(irohs_groups(false))).await;
 }
 
 // iroh's keep-alive would hold a connection that opens no stream, and its
@@ -646,7 +663,7 @@ async fn a_home_relay_set_relays_drops_is_no_longer_named() {
 
 /// The key exchange groups iroh's own provider offers, by whether they are the
 /// post-quantum hybrid. An iroh before 1.7 offers only the classical ones.
-fn irohs_groups(hybrid: bool) -> Vec<&'static dyn rustls::crypto::SupportedKxGroup> {
+fn irohs_groups(hybrid: bool) -> Vec<&'static dyn SupportedKxGroup> {
     let mut groups = iroh_relay::tls::default_provider().kx_groups.clone();
     groups.retain(|group| (group.name() == NamedGroup::X25519MLKEM768) == hybrid);
     assert!(!groups.is_empty(), "iroh offers a group (hybrid: {hybrid})");
@@ -654,7 +671,7 @@ fn irohs_groups(hybrid: bool) -> Vec<&'static dyn rustls::crypto::SupportedKxGro
 }
 
 /// Bridge one stream from a phone that offers only `groups`.
-async fn bridge_a_phone_offering(groups: Vec<&'static dyn rustls::crypto::SupportedKxGroup>) {
+async fn bridge_a_phone_offering(groups: Vec<&'static dyn SupportedKxGroup>) {
     let relay = TestRelay::start().await;
     let mut helper = Helper::spawn().await;
     let bridge = helper.listen_bridge();

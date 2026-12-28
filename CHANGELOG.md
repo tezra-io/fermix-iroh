@@ -51,8 +51,9 @@ the engine that pins this helper names 1.7.0 there in the same change.
   left the graph with iroh's port mapping update, and the exception made for it
   in `notices/` is gone.
 - Tests: a phone that offers only the classical key exchange and one that offers
-  only the hybrid both connect, and a home relay that `set_relays` drops is no
-  longer named.
+  only the hybrid both connect, a home relay that `set_relays` drops is no longer
+  named, and a foreign ALPN is refused and reported from a ClientHello of one
+  packet, as a phone on an earlier iroh sends it, as well as from one of two.
 
 ## [0.4.0] - 2026-11-05
 
